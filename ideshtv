@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Malla Curricular Interactiva – Seguridad y Salud en el Trabajo (UNAD)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --lila-50:#f6f2fb;
+      --lila-100:#eee7fb;
+      --lila-200:#ddd1fa;
+      --lila-300:#c4b1f5;
+      --lila-400:#a98ff0;
+      --lila-500:#8d6fe7;/* acento */
+      --lila-600:#7a5bd4;
+      --text:#2b2b31;
+      --muted:#6b6b76;
+      --ok:#27a376;
+      --warn:#f59e0b;
+      --lock:#c7c7d1;
+      --bg:#fcfbff;
+      --card:#ffffff;
+      --shadow:0 8px 24px rgba(55,35,110,.08);
+      --radius:18px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family:'Inter',system-ui,Segoe UI,Roboto,Helvetica,Arial,sans-serif;
+      color:var(--text);
+      background:linear-gradient(180deg,var(--bg),#ffffff);
+    }
+    header{
+      position:sticky;top:0;z-index:10;
+      backdrop-filter:saturate(1.2) blur(8px);
+      background-color:rgba(246,242,251,.7);
+      border-bottom:1px solid var(--lila-100);
+    }
+    .wrap{max-width:1200px;margin:0 auto;padding:18px 16px}
+    .title{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+    .title h1{margin:0;font-size:1.25rem;font-weight:800;letter-spacing:.2px}
+    .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+    .pill{display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border-radius:999px;border:1px solid var(--lila-200);background:#fff;box-shadow:var(--shadow);font-size:.9rem}
+    .btn{cursor:pointer;user-select:none}
+    .btn-reset{background:var(--lila-500);color:#fff;border:none}
+    .btn-reset:hover{filter:brightness(.96)}
+
+    .legend{display:flex;gap:10px;flex-wrap:wrap}
+    .legend .key{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:999px;background:var(--lila-50);border:1px solid var(--lila-200);font-size:.85rem;color:var(--muted)}
+    .dot{width:12px;height:12px;border-radius:3px}
+    .d-ok{background:var(--ok)}
+    .d-lock{background:var(--lock)}
+    .d-free{background:var(--lila-500)}
+
+    /* Grid */
+    .grid{
+      display:grid;
+      grid-template-columns: repeat(10, minmax(220px,1fr));
+      gap:16px; padding:18px 16px 40px;
+      overflow:auto;
+    }
+    .col{background:var(--card);border:1px solid var(--lila-100);border-radius:var(--radius);box-shadow:var(--shadow);display:flex;flex-direction:column;min-height:260px}
+    .col h3{margin:0;padding:14px 14px 10px;font-size:1rem;border-bottom:1px dashed var(--lila-100);color:#4a3a77}
+    .bucket{padding:12px;display:flex;flex-direction:column;gap:10px}
+
+    /* Course card */
+    .course{
+      position:relative;
+      background:var(--lila-50);
+      border:1px solid var(--lila-200);
+      border-radius:14px; padding:10px 12px; cursor:pointer;
+      transition:.2s ease; box-shadow:0 2px 8px rgba(90,70,160,.06);
+    }
+    .course:hover{transform:translateY(-2px)}
+    .course .name{font-weight:600;font-size:.95rem}
+    .meta{display:flex;justify-content:space-between;align-items:center;margin-top:6px;color:var(--muted);font-size:.8rem}
+    .tag{padding:3px 8px;border-radius:999px;border:1px solid var(--lila-300);background:#fff;color:#5f4aa3;font-weight:600;font-size:.7rem}
+
+    /* States */
+    .locked{opacity:.55; cursor:not-allowed; background:#f3f3f7; border-color:#e6e6ef}
+    .approved{background:#eefcf6;border-color:#b8ebd6}
+    .approved .name{text-decoration:line-through;color:#217457}
+
+    /* Tooltip */
+    .course .tooltip{position:absolute;inset:auto auto 100% 0;transform:translateY(-6px);min-width:220px;max-width:260px;pointer-events:none;opacity:0;transition:.15s ease; background:#fff;border:1px solid var(--lila-200);box-shadow:var(--shadow);border-radius:12px;padding:10px;font-size:.82rem;color:#4b3d7d}
+    .course:hover .tooltip{opacity:1}
+    .tooltip b{color:#6b4fd6}
+
+    /* Footer note */
+    footer{padding:20px;color:var(--muted);text-align:center}
+    code.small{background:var(--lila-50);border:1px solid var(--lila-200);padding:2px 6px;border-radius:6px}
+
+    @media (max-width: 1200px){
+      .grid{grid-template-columns: repeat(5, minmax(220px,1fr));}
+    }
+    @media (max-width: 640px){
+      .grid{grid-template-columns: repeat(2, minmax(220px,1fr));}
+      .title h1{font-size:1.05rem}
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap title">
+      <h1>Malla Curricular Interactiva – Seguridad y Salud en el Trabajo (UNAD)</h1>
+      <div class="controls">
+        <div class="pill" id="progressPill">Progreso: <b id="progress">0%</b></div>
+        <button class="pill btn btn-reset" id="resetBtn">Reiniciar progreso</button>
+      </div>
+    </div>
+    <div class="wrap legend" aria-label="Leyenda de estados">
+      <span class="key"><span class="dot d-free"></span> Disponible</span>
+      <span class="key"><span class="dot d-lock"></span> Bloqueada (faltan requisitos)</span>
+      <span class="key"><span class="dot d-ok"></span> Aprobada</span>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="grid" id="grid">
+      <!-- Cada columna representa un semestre (Año x / Semestre y).
+           Puedes ajustar, renombrar o mover cursos sin tocar el JS
+           siempre que mantengas data-id y data-prereqs. -->
+
+      <!-- Año 1 -->
+      <section class="col" aria-label="Año 1 - Semestre 1">
+        <h3>Año 1 · Semestre 1 (Ciclo Básico)</h3>
+        <div class="bucket">
+          <div class="course" data-id="COM" data-prereqs="">
+            <div class="name">Comunicación Académica</div>
+            <div class="meta"><span class="tag">Básico</span><span>3 cr</span></div>
+            <div class="tooltip"></div>
+          </div>
+          <div class="course" data-id="MAT" data-prereqs="">
+            <div class="name">Matemáticas Fundamentales</div>
+            <div class="meta"><span class="tag">Básico</span><span>3 cr</span></div>
+            <div class="tooltip"></div>
+          </div>
+          <div class="course" data-id="TIC" data-prereqs="">
+            <div class="name">Competencias Digitales (TIC)</div>
+            <div class="meta"><span class="tag">Básico</span><span>2 cr</span></div>
+            <div class="tooltip"></div>
+          </div>
+        </div>
+      </section>
+      <section class="col" aria-label="Año 1 - Semestre 2">
+        <h3>Año 1 · Semestre 2 (Ciclo Básico)</h3>
+        <div class="bucket">
+          <div class="course" data-id="EST" data-prereqs="MAT">
+            <div class="name">Estadística Descriptiva</div>
+            <div class="meta"><span class="tag">Básico</span><span>3 cr</span></div>
+            <div class="tooltip"></div>
+          </div>
+          <div class="course" data-id="BIO" data-prereqs="">
+            <div class="name">Fundamentos de Biología</div>
+            <div class="meta"><span class="tag">Básico</span><span>2 cr</span></div>
+            <div class="tooltip"></div>
+          </div>
+          <div class="course" data-id="ECO" data-prereqs="">
+            <div class="name">Economía y Organización</div>
+            <div class="meta"><span class="tag">Básico</span><span>2 cr</span></div>
+            <div class="tooltip"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Año 2 -->
+      <section class="col" aria-label="Año 2 - Semestre 3">
+        <h3>Año 2 · Semestre 3 (Núcleo SST)</h3>
+        <div class="bucket">
+          <div class="course" data-id="INT" data-prereqs="COM">
+            <div class="name">Introducción a la SST</div>
+            <div class="meta"><span class="tag">Núcleo</span><span>3 cr</span></div>
+            <div class="tooltip"></div>
+          </div>
+          <div class="course" data-id="LEG" data-prereqs="INT">
+            <div class="name">Legislación en SST</div>
+            <div class="meta"><span class="tag">Núcleo</span><span>3 cr</span></div>
+            <div class="tooltip"></div>
+          </div>
+          <div class="course" data-id="PSO" data-prereqs="BIO">
+            <div class="name">Psicología y Factores Humanos</div>
+            <div class="meta"><span class="tag">Núcleo</span><span>2 cr</span></div>
+            <div class="tooltip"></div>
+          </div>
+        </div>
+      </section>
+      <section class="col" aria-label="Año 2 - Semestre 4">
+        <h3>Año 2 · Semestre 4 (Núcleo SST)</h3>
+        <div class="bucket">
+          <div class="course" data-id="HIG1" data-prereqs="INT">
+            <div class="name">Higiene Industrial I</div>
+            <div class="meta"><span class="tag">Núcleo</span><span>3 cr</span></div>
+            <div class="tooltip"></div>
+          </div>
+          <div class="course" data-id="SEG1" data-prereqs="INT">
+            <div class="name">Seguridad Industrial I</div>
+            <div class="meta"><span class="tag">Núcleo</span><span>3 cr</span></div>
+            <div class="tooltip"></div>
+          </div>
+          <div class="course" data-id="EPI" data-prereqs="EST">
+            <div class="name">Epidemiología</div>
+            <div class="meta"><span class="tag">Núcleo</span><span>2 cr</span></div>
+            <div class="tooltip"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Año 3 -->
+      <section class="col" aria-label="Año 3 - Semestre 5">
+        <h3>Año 3 · Semestre 5 (Profundización)</h3>
+        <div class="bucket">
+          <div class="course" data-id="ERG" data-prereqs="PSO">
+            <div class="name">Ergonomía</div>
+            <div class="meta"><span class="tag">Prof.</span><span>3 cr</span></div>
+            <div class="tooltip"></div>
+          </div>
+          <div class="course" data-id="HIG2" data-prereqs="HIG1">
+            <div class="name">Higiene Industrial II</div>
+            <div class="meta"><span class="tag">Prof.</span><span>3 cr</span></div>
+            <div class="tooltip"></div>
+          </div>
+          <div class="course" data-id="SEG2" data-prereqs="SEG1">
+            <div class="name">Seguridad Industrial II</div>
+            <div class="meta"><span class="tag">Prof.</span><span>3 cr</span></div>
+            <div class="tooltip"></div>
+          </div>
+        </div>
+      </section>
+      <section class="col" aria-label="Año 3 - Semestre 6">
+        <h3>Año 3 · Semestre 6 (Gestión)</h3>
+        <div class="bucket">
+          <div class="course" data-id="RIS" data-prereqs="LEG,SEG1">
+            <div class="name">Gestión del Riesgo</div>
+            <div class="meta"><span class="tag">Gestión</span><span>3 cr</span></div>
+            <div class="tooltip"></div>
+          </div>
+          <div class="course" data-id="SST" data-prereqs="LEG,HIG1,SEG1">
+            <div class="name">Sistemas de Gestión en SST</div>
+            <div class="meta"><span class="tag">Gestión</span><span>3 cr</span></div>
+            <div class="tooltip"></div>
+          </div>
+          <div class="course" data-id="INV1" data-prereqs="EST">
+            <div class="name">Metodología de la Investigación</div>
+            <div class="meta"><span class="tag">Gestión</span><span>2 cr</span></div>
+            <div class="tooltip"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Año 4 -->
+      <section class="col" aria-label="Año 4 - Semestre 7">
+        <h3>Año 4 · Semestre 7 (Aplicación)</h3>
+        <div class="bucket">
+          <div class="course" data-id="AUD" data-prereqs="SST">
+            <div class="name">Auditoría de Sistemas de Gestión</div>
+            <div class="meta"><span class="tag">Aplicación</span><span>3 cr</span></div>
+            <div class="tooltip"></div>
+          </div>
+          <div class="course" data-id="PRO1" data-prereqs="INV1">
+            <div class="name">Proyecto de Investigación I</div>
+            <div class="meta"><span class="tag">Aplicación</span><span>3 cr</span></div>
+            <div class="tooltip"></div>
+          </div>
+          <div class="course" data-id="ELE1" data-prereqs="INT">
+            <div class="name">Electiva Técnica I</div>
+            <div class="meta"><span class="tag">Electiva</span><span>2 cr</span></div>
+            <div class="tooltip"></div>
+          </div>
+        </div>
+      </section>
+      <section class="col" aria-label="Año 4 - Semestre 8">
+        <h3>Año 4 · Semestre 8 (Aplicación)</h3>
+        <div class="bucket">
+          <div class="course" data-id="PRO2" data-prereqs="PRO1">
+            <div class="name">Proyecto de Investigación II</div>
+            <div class="meta"><span class="tag">Aplicación</span><span>3 cr</span></div>
+            <div class="tooltip"></div>
+          </div>
+          <div class="course" data-id="SGI" data-prereqs="SST">
+            <div class="name">Sistemas Integrados (Calidad, Ambiente, SST)</div>
+            <div class="meta"><span class="tag">Gestión</span><span>3 cr</span></div>
+            <div class="tooltip"></div>
+          </div>
+          <div class="course" data-id="ETI" data-prereqs="COM">
+            <div class="name">Ética Profesional y Ciudadanía</div>
+            <div class="meta"><span class="tag">Transv.</span><span>2 cr</span></div>
+            <div class="tooltip"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Año 5 -->
+      <section class="col" aria-label="Año 5 - Semestre 9">
+        <h3>Año 5 · Semestre 9 (Práctica)</h3>
+        <div class="bucket">
+          <div class="course" data-id="PRA1" data-prereqs="SEG2,HIG2,ERG,SST">
+            <div class="name">Práctica Profesional I</div>
+            <div class="meta"><span class="tag">Práctica</span><span>4 cr</span></div>
+            <div class="tooltip"></div>
+          </div>
+          <div class="course" data-id="ELE2" data-prereqs="INT">
+            <div class="name">Electiva Técnica II</div>
+            <div class="meta"><span class="tag">Electiva</span><span>2 cr</span></div>
+            <div class="tooltip"></div>
+          </div>
+        </div>
+      </section>
+      <section class="col" aria-label="Año 5 - Semestre 10">
+        <h3>Año 5 · Semestre 10 (Cierre)</h3>
+        <div class="bucket">
+          <div class="course" data-id="PRA2" data-prereqs="PRA1">
+            <div class="name">Práctica Profesional II</div>
+            <div class="meta"><span class="tag">Práctica</span><span>4 cr</span></div>
+            <div class="tooltip"></div>
+          </div>
+          <div class="course" data-id="EMPR" data-prereqs="ECO,COM">
+            <div class="name">Emprendimiento y Plan de Negocio</div>
+            <div class="meta"><span class="tag">Cierre</span><span>3 cr</span></div>
+            <div class="tooltip"></div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <small>
+        Nota: Esta malla es una plantilla referencial y editable. Puedes cambiar nombres, mover cursos y ajustar prerrequisitos 
+        editando los atributos <code class="small">data-id</code> y <code class="small">data-prereqs</code>. 
+        El avance se guarda automáticamente en <code class="small">localStorage</code> del navegador.
+      </small>
+    </div>
+  </footer>
+
+  <script>
+    // --- Utilidades ---
+    const STORAGE_KEY = 'malla_sst_unad_estado_v1';
+
+    function loadState(){
+      try{ return new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]')); }
+      catch(e){ return new Set(); }
+    }
+    function saveState(set){
+      localStorage.setItem(STORAGE_KEY, JSON.stringify([...set]));
+    }
+
+    // --- Lógica de prerrequisitos, bloqueo, tooltips y progreso ---
+    (function(){
+      const completed = loadState();
+      const courses = [...document.querySelectorAll('.course')];
+      const idToCourse = new Map();
+
+      courses.forEach(c=>{
+        const id = c.dataset.id?.trim();
+        if(id){ idToCourse.set(id, c); }
+      });
+
+      function getPrereqs(node){
+        const raw = node.dataset.prereqs?.trim();
+        if(!raw) return [];
+        return raw.split(',').map(s=>s.trim()).filter(Boolean);
+      }
+
+      function isUnlocked(node){
+        const need = getPrereqs(node);
+        return need.every(req => completed.has(req));
+      }
+
+      function updateTooltip(node){
+        const tip = node.querySelector('.tooltip');
+        const need = getPrereqs(node);
+        if(!need.length){ tip.textContent=''; return; }
+        const missing = need.filter(req=>!completed.has(req)).map(req => {
+          const c = idToCourse.get(req);
+          return c ? c.querySelector('.name').textContent.trim() : req;
+        });
+        if(missing.length){
+          tip.innerHTML = `<b>Bloqueada:</b> falta aprobar → <ul style="margin:6px 0 0 16px;padding:0">${missing.map(m=>`<li>${m}</li>`).join('')}</ul>`;
+        }else{
+          tip.textContent = '';
+        }
+      }
+
+      function applyState(){
+        let done = 0;
+        courses.forEach(c=>{
+          c.classList.remove('locked','approved');
+          const id = c.dataset.id;
+          const ok = completed.has(id);
+          if(ok){
+            c.classList.add('approved');
+            done++;
+          }
+          const unlocked = isUnlocked(c);
+          if(!unlocked && !ok){
+            c.classList.add('locked');
+          }
+          updateTooltip(c);
+        });
+        // progreso
+        const percent = Math.round( (done / courses.length) * 100 );
+        document.getElementById('progress').textContent = `${percent}%`;
+        document.getElementById('progressPill').style.background = percent===100? '#e8fff6' : '';
+        document.getElementById('progressPill').style.borderColor = percent===100? '#b8ebd6' : '';
+      }
+
+      function toggleCourse(node){
+        if(node.classList.contains('locked')) return; // no permitir
+        const id = node.dataset.id;
+        if(completed.has(id)) completed.delete(id); else completed.add(id);
+        saveState(completed);
+        applyState();
+      }
+
+      // Delegación de eventos (clic para aprobar)
+      document.getElementById('grid').addEventListener('click', (ev)=>{
+        const card = ev.target.closest('.course');
+        if(!card) return;
+        toggleCourse(card);
+      });
+
+      // Botón reset
+      document.getElementById('resetBtn').addEventListener('click', ()=>{
+        if(confirm('¿Seguro que deseas reiniciar todo tu progreso?')){
+          localStorage.removeItem(STORAGE_KEY);
+          completed.clear();
+          applyState();
+        }
+      });
+
+      // Inicial
+      applyState();
+    })();
+  </script>
+</body>
+</html>
